@@ -6,9 +6,12 @@ another draft you duplicated, the exported edit, the cloud cache. Hashing whole
 files of that size is slow, so a file's identity is (size, md5 of 64 KB from the
 middle). Identical copies collapse to one entry, with the other paths kept.
 
+    python3 inventory.py ~/Videos/sketches                 # any folders
     python3 inventory.py "~/Movies/CapCut/User Data/Projects/com.lveditor.draft" \
                          "~/Movies/CapCut/User Data/Cloud files" ~/Movies/CapCut
 
+Finds .mp4, .mov and .m4v files. Files under --min-mb (default 0.2 MB) are
+skipped and counted, so thumbnails and tiny proxies don't clutter the list.
 Writes work/inventory.json.
 """
 import argparse
@@ -37,11 +40,12 @@ def probe(p):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("roots", nargs="+")
-    ap.add_argument("--min-mb", type=float, default=1.0, help="skip files smaller than this")
+    ap.add_argument("--min-mb", type=float, default=0.2,
+                    help="skip files smaller than this many MB (default 0.2; use 0 to keep everything)")
     ap.add_argument("--work", default="work")
     a = ap.parse_args()
 
-    seen = {}
+    seen, small = {}, 0
     for r in a.roots:
         for dp, _, fn in os.walk(os.path.abspath(os.path.expanduser(r))):
             if "/.recycle_bin" in dp:
@@ -55,6 +59,7 @@ def main():
                 except OSError:
                     continue
                 if s < a.min_mb * 1_000_000:
+                    small += 1
                     continue
                 with open(p, "rb") as fh:
                     fh.seek(s // 2)
@@ -80,6 +85,8 @@ def main():
     dupes = sum(x["copies"] - 1 for x in out)
     print(f"{len(out)} unique files ({dupes} duplicate copies skipped), "
           f"{mins / 60:.1f} hrs ({mins:.0f} min) total, {talk:.0f} min with audio -> {a.work}/inventory.json")
+    if small:
+        print(f"{small} files skipped as smaller than {a.min_mb:g} MB (--min-mb 0 keeps them)")
 
 
 if __name__ == "__main__":
