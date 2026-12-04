@@ -1,0 +1,5 @@
+mlx-whisper; platform_machine == "arm64" and sys_platform == "darwin"
+Pillow
+# Not on Apple silicon? Install one of these instead:
+#   faster-whisper
+#   openai-whisper
